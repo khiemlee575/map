@@ -87,8 +87,10 @@ button{border:0;border-radius:15px;height:48px;padding:0 14px;font-weight:700;cu
 button:active{transform:scale(.96)}
 #go{display:flex;align-items:center;justify-content:center;gap:6px;white-space:nowrap}
 #go .go-ico{display:none;width:20px;height:20px}
-.car{width:28px;height:48px;border-radius:10px;background:linear-gradient(180deg,#202936 0 24%,#edf4ff 24% 78%,#202936 78%);border:2px solid #0d1420;box-shadow:0 12px 20px rgba(0,0,0,.45);position:relative}
-.car::after{content:"";position:absolute;left:5px;right:5px;top:9px;height:13px;border-radius:5px;background:linear-gradient(135deg,#71baff,#b9e4ff);border:1px solid rgba(255,255,255,.7)}
+.veh{display:grid;place-items:center;pointer-events:none;filter:drop-shadow(0 8px 14px rgba(0,0,0,.48));transition:transform .15s ease}
+.veh svg{display:block;overflow:visible}
+.veh.car-veh{width:42px;height:80px}
+.veh.moto-veh{width:38px;height:62px}
 .maplibregl-ctrl-top-right{top:calc(76px + env(safe-area-inset-top));right:18px;display:none}
 .maplibregl-ctrl-group{background:rgba(13,20,31,.88)!important;backdrop-filter:blur(12px);border:1px solid var(--border)!important;border-radius:15px!important;overflow:hidden;box-shadow:0 10px 26px rgba(0,0,0,.25)!important}
 .maplibregl-ctrl-group button{filter:invert(1);height:30px!important;width:30px!important}
@@ -177,11 +179,127 @@ map.on('style.load',()=>{
 });
 map.addControl(new maplibregl.NavigationControl({showCompass:true}));
 
-const car=document.createElement('div');car.className='car';
-const me=new maplibregl.Marker({element:car,rotationAlignment:'map',pitchAlignment:'map'}).setLngLat([106.7009,10.7769]).addTo(map);
+const VEHICLE_SVGS={
+  car:`<svg viewBox="0 0 64 118" width="42" height="80" aria-label="Ford Everest 2026">
+    <defs>
+      <linearGradient id="evBody" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#c9d3e0"/>
+        <stop offset="18%" stop-color="#f3f6fa"/>
+        <stop offset="50%" stop-color="#ffffff"/>
+        <stop offset="82%" stop-color="#eef3f8"/>
+        <stop offset="100%" stop-color="#bcc7d6"/>
+      </linearGradient>
+      <linearGradient id="evGlass" x1="0" y1="0" x2="0" y2="1">
+        <stop offset="0%" stop-color="#1e2d42"/>
+        <stop offset="50%" stop-color="#111b2a"/>
+        <stop offset="100%" stop-color="#0b121c"/>
+      </linearGradient>
+      <linearGradient id="evBeam" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0%" stop-color="#e8f6ff" stop-opacity=".55"/>
+        <stop offset="100%" stop-color="#e8f6ff" stop-opacity="0"/>
+      </linearGradient>
+    </defs>
+    <!-- Đèn pha chiếu sáng phía trước -->
+    <polygon points="10,16 0,-18 28,-18 20,16" fill="url(#evBeam)"/>
+    <polygon points="44,16 36,-18 64,-18 54,16" fill="url(#evBeam)"/>
+    <!-- Gương chiếu hậu -->
+    <rect x="3" y="34" width="8" height="11" rx="3" fill="#1e2530"/>
+    <rect x="53" y="34" width="8" height="11" rx="3" fill="#1e2530"/>
+    <rect x="4" y="36" width="5" height="2" rx="1" fill="#ffd98a"/>
+    <rect x="55" y="36" width="5" height="2" rx="1" fill="#ffd98a"/>
+    <!-- Thân xe SUV vuông vức Ford Everest 2026 -->
+    <path d="M16,12 Q32,7 48,12 Q55,15 55,24 L56,96 Q56,107 47,109 Q32,111 17,109 Q8,107 8,96 L9,24 Q9,15 16,12 Z" fill="url(#evBody)" stroke="#1b2432" stroke-width="2"/>
+    <!-- Ốp vòm bánh mạnh mẽ -->
+    <path d="M9,28 Q6,36 9,46 M55,28 Q58,36 55,46 M8,78 Q5,86 8,96 M56,78 Q59,86 56,96" stroke="#283344" stroke-width="2.2" fill="none" stroke-linecap="round"/>
+    <!-- Lưới tản nhiệt & đèn C-clamp LED đặc trưng Everest -->
+    <rect x="20" y="10.5" width="24" height="3.2" rx="1.5" fill="#151b24"/>
+    <path d="M12,18 L12,14 L18,14" stroke="#ffffff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M52,18 L52,14 L46,14" stroke="#ffffff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M12,18 L12,14 L18,14" stroke="#7dd4ff" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M52,18 L52,14 L46,14" stroke="#7dd4ff" stroke-width="1.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Đường gân nắp capo -->
+    <path d="M18,17 L20,34 M46,17 L44,34 M32,16 L32,33" stroke="#9aa8ba" stroke-width="1.1" stroke-linecap="round" opacity=".75"/>
+    <!-- Kính chắn gió trước -->
+    <path d="M14,36 Q32,31 50,36 L47,50 Q32,47 17,50 Z" fill="url(#evGlass)"/>
+    <path d="M19,38 Q26,36 30,38" stroke="#6aaeff" stroke-width="1.2" fill="none" opacity=".45" stroke-linecap="round"/>
+    <!-- Cửa sổ trời toàn cảnh (panoramic sunroof) -->
+    <rect x="17" y="53" width="30" height="34" rx="5" fill="#131e2f" stroke="#2c3a4f" stroke-width="1.2"/>
+    <line x1="17" y1="70" x2="47" y2="70" stroke="#253246" stroke-width="1.8"/>
+    <path d="M21,57 L29,57" stroke="#5b9df0" stroke-width="1.2" opacity=".35" stroke-linecap="round"/>
+    <!-- Giá nóc thể thao (roof rails) -->
+    <line x1="13.5" y1="48" x2="13.5" y2="96" stroke="#2c3544" stroke-width="2.6" stroke-linecap="round"/>
+    <line x1="50.5" y1="48" x2="50.5" y2="96" stroke="#2c3544" stroke-width="2.6" stroke-linecap="round"/>
+    <line x1="13.5" y1="49" x2="13.5" y2="95" stroke="#93a1b4" stroke-width="1" stroke-linecap="round"/>
+    <line x1="50.5" y1="49" x2="50.5" y2="95" stroke="#93a1b4" stroke-width="1" stroke-linecap="round"/>
+    <!-- Kính hậu & cánh lướt gió -->
+    <path d="M16,92 L48,92 L46,101 Q32,103 18,101 Z" fill="url(#evGlass)"/>
+    <rect x="15" y="89.5" width="34" height="3.2" rx="1.5" fill="#dfe7f0" stroke="#273142" stroke-width=".6"/>
+    <!-- Cụm đèn hậu LED nối liền đặc trưng Everest -->
+    <path d="M12,105.5 Q32,108 52,105.5" stroke="#1e242f" stroke-width="4.2" fill="none" stroke-linecap="round"/>
+    <path d="M13,105.5 L24,106.5 M40,106.5 L51,105.5" stroke="#ff354d" stroke-width="2.8" fill="none" stroke-linecap="round"/>
+    <line x1="25" y1="106.6" x2="39" y2="106.6" stroke="#d92138" stroke-width="1.3" stroke-linecap="round"/>
+  </svg>`,
+  moto:`<svg viewBox="0 0 60 98" width="38" height="62" aria-label="Xe máy">
+    <defs>
+      <linearGradient id="mtBeam" x1="0" y1="1" x2="0" y2="0">
+        <stop offset="0%" stop-color="#e8f6ff" stop-opacity=".6"/>
+        <stop offset="100%" stop-color="#e8f6ff" stop-opacity="0"/>
+      </linearGradient>
+      <linearGradient id="mtBody" x1="0" y1="0" x2="1" y2="0">
+        <stop offset="0%" stop-color="#1967d2"/>
+        <stop offset="50%" stop-color="#4ea8ff"/>
+        <stop offset="100%" stop-color="#1557b0"/>
+      </linearGradient>
+      <radialGradient id="mtHelmet" cx="42%" cy="32%" r="65%">
+        <stop offset="0%" stop-color="#ffffff"/>
+        <stop offset="65%" stop-color="#e2e8f0"/>
+        <stop offset="100%" stop-color="#94a3b8"/>
+      </radialGradient>
+    </defs>
+    <!-- Đèn pha -->
+    <polygon points="24,14 14,-16 46,-16 36,14" fill="url(#mtBeam)"/>
+    <!-- Bánh trước -->
+    <rect x="26.5" y="4" width="7" height="16" rx="3.5" fill="#171d26"/>
+    <!-- Bánh sau -->
+    <rect x="26" y="72" width="8" height="18" rx="4" fill="#171d26"/>
+    <!-- Ống xả -->
+    <rect x="37" y="61" width="5" height="22" rx="2.5" fill="#5b6675" stroke="#1e2530" stroke-width="1"/>
+    <!-- Thân xe / yên xe -->
+    <path d="M22,22 Q30,12 38,22 L40,68 Q39,80 30,82 Q21,80 20,68 Z" fill="url(#mtBody)" stroke="#0f172a" stroke-width="1.8"/>
+    <!-- Mặt nạ đèn trước -->
+    <ellipse cx="30" cy="17" rx="5.5" ry="3" fill="#e0f4ff" stroke="#1e3a5f" stroke-width="1"/>
+    <!-- Yên xe da đen -->
+    <path d="M23,46 Q30,44 37,46 L36,72 Q30,76 24,72 Z" fill="#1e242d" stroke="#0f141c" stroke-width="1"/>
+    <!-- Đèn hậu đỏ -->
+    <rect x="25" y="80" width="10" height="3.2" rx="1.6" fill="#ff354d"/>
+    <!-- Ghi-đông & tay lái + gương -->
+    <line x1="8" y1="26" x2="52" y2="26" stroke="#1a222d" stroke-width="4.2" stroke-linecap="round"/>
+    <rect x="6" y="23.5" width="9" height="5" rx="2.5" fill="#0f141c"/>
+    <rect x="45" y="23.5" width="9" height="5" rx="2.5" fill="#0f141c"/>
+    <ellipse cx="9" cy="18" rx="4.2" ry="2.6" fill="#2c3747" stroke="#9fb0c8" stroke-width="1"/>
+    <ellipse cx="51" cy="18" rx="4.2" ry="2.6" fill="#2c3747" stroke="#9fb0c8" stroke-width="1"/>
+    <!-- Vai người lái -->
+    <path d="M16,44 Q18,32 30,32 Q42,32 44,44 Q43,53 30,54 Q17,53 16,44 Z" fill="#26354d" stroke="#0e1726" stroke-width="1.4"/>
+    <!-- Tay người lái bám ghi-đông -->
+    <path d="M17,39 L13,26 M43,39 L47,26" stroke="#26354d" stroke-width="5.2" stroke-linecap="round"/>
+    <!-- Mũ bảo hiểm -->
+    <circle cx="30" cy="41" r="10.5" fill="url(#mtHelmet)" stroke="#1e293b" stroke-width="1.5"/>
+    <!-- Kính chắn gió mũ -->
+    <path d="M22,36 Q30,31 38,36 Q35,38 30,38 Q25,38 22,36 Z" fill="#1b2a40" opacity=".88"/>
+  </svg>`
+};
+
+const vehEl=document.createElement('div');
+const setVehicleIcon=mode=>{
+  vehEl.className=`veh ${mode==='moto'?'moto-veh':'car-veh'}`;
+  vehEl.innerHTML=mode==='moto'?VEHICLE_SVGS.moto:VEHICLE_SVGS.car;
+};
+setVehicleIcon($('mode').value);
+const me=new maplibregl.Marker({element:vehEl,rotationAlignment:'map',pitchAlignment:'map'}).setLngLat([106.7009,10.7769]).addTo(map);
 
 let pos=[106.7009,10.7769], targetPos=[106.7009,10.7769];
 let heading=0, targetHeading=0, dest=null, route=[], cum=[], steps=[];
+let routePassedAt=0, lastRouteDrawAt=-1;
 let limit=0, said='', gpsOK=false, lastSignAt=null, lastSignTime=0, busySigns=false, signs=[], roadWays=[], currentRules=[], lastSpeed=0;
 let lastReroute=0, announced=new Set(), lastOverWarn=0, lastRuleSpeak=0;
 let follow=true, isUserDragging=false, needSnap=false, lastCamPos=null, lastCamHead=null, lastCamZoom=null;
@@ -238,6 +356,7 @@ function animLoop(){
   pos=[lerp(pos[0],targetPos[0],0.18),lerp(pos[1],targetPos[1],0.18)];
   heading=lerpAngle(heading,targetHeading,0.16);
   me.setLngLat(pos).setRotation(heading);
+  if(route.length>=2)updateRouteProgress(pos);
   if(follow&&!isUserDragging&&(gpsOK||route.length)){
     const z=route.length?17.2:16.2;
     const moved=!lastCamPos||meters(pos,lastCamPos)>0.5;
@@ -895,14 +1014,16 @@ function showSign(p){
 }
 
 function project(p){
-  let best=1e9,at=0;const k=Math.cos(p[1]*Math.PI/180);
+  let best=1e9,at=0,idx=0,pt=route[0]||p;
+  const k=Math.cos(p[1]*Math.PI/180);
   for(let i=0;i<route.length-1;i++){
     const a=route[i],b=route[i+1],x=(b[0]-a[0])*k,y=b[1]-a[1];
     const t=Math.max(0,Math.min(1,((p[0]-a[0])*k*x+(p[1]-a[1])*y)/(x*x+y*y||1)));
-    const d=meters(p,[a[0]+(b[0]-a[0])*t,a[1]+y*t]);
-    if(d<best){best=d;at=cum[i]+t*(cum[i+1]-cum[i]);}
+    const q=[a[0]+(b[0]-a[0])*t,a[1]+y*t];
+    const d=meters(p,q);
+    if(d<best){best=d;at=cum[i]+t*(cum[i+1]-cum[i]);idx=i;pt=q;}
   }
-  return{at,off:best};
+  return{at,off:best,idx,pt};
 }
 
 function decode(str){
@@ -914,13 +1035,29 @@ function decode(str){
   return out;
 }
 
-function drawRoute(){
-  const data={type:'Feature',geometry:{type:'LineString',coordinates:route}};
+function drawRoute(coords=route){
+  const data=coords.length>=2
+    ?{type:'Feature',geometry:{type:'LineString',coordinates:coords}}
+    :{type:'FeatureCollection',features:[]};
   if(map.getSource('r'))map.getSource('r').setData(data);
   else{
     map.addSource('r',{type:'geojson',data});
     map.addLayer({id:'r',type:'line',source:'r',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#1769ff','line-width':12,'line-opacity':0.92}});
   }
+}
+
+function updateRouteProgress(p,force=false){
+  if(route.length<2||!map.getSource('r'))return;
+  const proj=project(p);
+  if(proj.off>65)return;
+  // Chỉ tiến về phía trước để tránh đoạn đường đã đi hiện lại màu xanh tại ngã quay đầu
+  if(proj.at<routePassedAt-15&&!force)return;
+  const effAt=Math.max(routePassedAt,proj.at);
+  if(!force&&Math.abs(effAt-lastRouteDrawAt)<0.8)return;
+  routePassedAt=effAt;
+  lastRouteDrawAt=effAt;
+  const rem=[proj.pt,...route.slice(proj.idx+1)];
+  drawRoute(rem);
 }
 
 async function find(hasDest=false){
@@ -938,6 +1075,7 @@ async function find(hasDest=false){
   if(!dest)return;
   try{
     const mode=$('mode').value;
+    setVehicleIcon(mode);
     const req={
       locations:[{lat:targetPos[1],lon:targetPos[0]},{lat:dest[1],lon:dest[0]}],
       costing:mode==='car'?'auto':'motor_scooter',
@@ -949,14 +1087,15 @@ async function find(hasDest=false){
     const leg=d.trip.legs[0];
     route=decode(leg.shape);route.time=d.trip.summary.time;
     cum=[0];for(let i=1;i<route.length;i++)cum.push(cum[i-1]+meters(route[i-1],route[i]));
+    routePassedAt=0;lastRouteDrawAt=-1;
     steps=leg.maneuvers.slice(1).map(m=>{
       const t=m.type;
       const[arrow,word]=t>=4&&t<=6?['arrive','Đến nơi']:[9,10,11,18,20,23].includes(t)?['right','Rẽ phải']:[14,15,16,19,21,24].includes(t)?['left','Rẽ trái']:t==12||t==13?['uturn','Quay đầu']:t==26?['roundabout','Vào vòng xuyến']:['straight','Đi thẳng'];
       return{at:cum[m.begin_shape_index]||0,arrow,text:word+(m.street_names?' vào '+m.street_names[0]:''),said:0};
     });
-    drawRoute();
+    drawRoute(route);
     targetHeading=bearing(route[0],route[1]);
-    $('status').textContent=mode==='car'?'Ô tô · Đường lớn':'Xe máy';
+    $('status').textContent=mode==='car'?'Ô tô · Everest 2026':'Xe máy';
     if(hasDest&&route.length)speak('Đã cập nhật lộ trình',true);
     if(!gpsOK){
       targetPos=route[0];
@@ -981,6 +1120,7 @@ function update(p,kmh){
   if(!route.length)return;
 
   const{at,off}=project(p);
+  updateRouteProgress(p);
   const total=cum[cum.length-1],left=Math.max(0,total-at);
   if(off>65&&dest&&Date.now()-lastReroute>8000){
     lastReroute=Date.now();
@@ -999,7 +1139,7 @@ function update(p,kmh){
   const eta=new Date(Date.now()+sec*1000).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
   $('etaMin').textContent=Math.max(1,Math.ceil(sec/60))+' phút';
   $('etaSub').textContent=`Đến ${eta} · Còn ${fmt(left)}`;
-  if(left<25){route=[];speak('Bạn đã đến nơi',true);}
+  if(left<25){route=[];routePassedAt=0;lastRouteDrawAt=-1;drawRoute([]);speak('Bạn đã đến nơi',true);}
 }
 
 $('q').oninput=()=>{
@@ -1021,7 +1161,7 @@ $('q').onkeydown=e=>{
 };
 document.addEventListener('click',e=>{if(!e.target.closest('.qwrap'))hideSuggest();});
 $('go').onclick=()=>{navigator.wakeLock?.request('screen').catch(()=>{});startFollow();find(false);};
-$('mode').onchange=()=>{if(dest)find(true);else updateAlerts(targetPos);};
+$('mode').onchange=()=>{setVehicleIcon($('mode').value);if(dest)find(true);else updateAlerts(targetPos);};
 map.on('load',()=>{$('etaSub').textContent='Bản đồ miễn phí đã sẵn sàng.';loadSigns(targetPos,true);});
 navigator.geolocation?.watchPosition(g=>{
   const p=[g.coords.longitude,g.coords.latitude];
