@@ -139,12 +139,25 @@ button:active{transform:scale(.96)}
 const $=id=>document.getElementById(id);
 const DEFAULT_LIMIT={car:60,moto:50};
 const SIGN_LABELS={
-  traffic_signals:['🚦','Đèn tín hiệu'],
-  stop:['🛑','Biển dừng'],
-  speed_camera:['📷','Camera tốc độ'],
-  crossing:['🚸','Qua đường'],
-  give_way:['🔻','Nhường đường'],
-  turning_loop:['⟳','Vòng xuyến']
+  traffic_signals:['🚦','Đèn tín hiệu','info'],
+  stop:['🛑','Biển dừng (STOP)','ban'],
+  speed_camera:['📷','Camera tốc độ','warn'],
+  crossing:['🚸','Người đi bộ qua đường','warn'],
+  give_way:['🔻','Nhường đường','warn'],
+  turning_loop:['🔄','Vòng xuyến','info'],
+  mini_roundabout:['🔄','Vòng xuyến nhỏ','info'],
+  ford:['🌊','Đường ngập / ngầm tràn','warn'],
+  level_crossing:['🚆','Giao cắt đường sắt','warn'],
+  rail_crossing:['🚆','Đường sắt cắt ngang','warn'],
+  bump:['〰️','Gờ giảm tốc','warn'],
+  hump:['〰️','Gồ giảm tốc','warn'],
+  table:['〰️','Bề mặt gồ giảm tốc','info'],
+  rumble_strip:['〰️','Vạch giảm tốc','info'],
+  cushion:['〰️','Gờ giảm tốc','info'],
+  chicane:['〰️','Đoạn giảm tốc ngoằn ngoèo','warn'],
+  choker:['↔️','Đường thu hẹp giảm tốc','warn'],
+  toll_booth:['💳','Trạm thu phí','info'],
+  enforcement:['📷','Camera phạt nguội / tốc độ','warn']
 };
 
 const map=new maplibregl.Map({
@@ -287,11 +300,8 @@ const DAY_VI={Mo:'T2',Tu:'T3',We:'T4',Th:'T5',Fr:'T6',Sa:'T7',Su:'CN'};
 const ROAD_HIGHWAY=/^(motorway|trunk|primary|secondary|tertiary|unclassified|residential|living_street|service|pedestrian|motorway_link|trunk_link|primary_link|secondary_link|tertiary_link)$/;
 
 const VN_SIGN_MAP={
-  'VN:P.130':['⛔','Cấm dừng và đỗ xe','ban','stop_park'],
-  'VN:P.131a':['🚫','Cấm đỗ xe','warn','no_park'],
-  'VN:P.131':['🚫','Cấm đỗ xe','warn','no_park'],
-  'VN:P.131b':['🚫','Cấm đỗ xe ngày lẻ','warn','no_park_odd'],
-  'VN:P.131c':['🚫','Cấm đỗ xe ngày chẵn','warn','no_park_even'],
+  // Biển cấm (QCVN 41:2019)
+  'VN:P.101':['⛔','Đường cấm','ban','no_entry'],
   'VN:P.102':['⛔','Cấm đi ngược chiều','ban','no_entry'],
   'VN:P.103a':['🚫','Cấm xe ô tô','ban','no_car'],
   'VN:P.103b':['🚫','Cấm ô tô rẽ phải','warn','no_car'],
@@ -299,21 +309,191 @@ const VN_SIGN_MAP={
   'VN:P.104':['🚫','Cấm xe máy','ban','no_moto'],
   'VN:P.105':['⛔','Cấm ô tô & xe máy','ban','no_vehicle'],
   'VN:P.106a':['🚛','Cấm xe tải','info','hgv'],
-  'VN:P.106b':['🚛','Cấm xe tải','info','hgv'],
+  'VN:P.106b':['🚛','Cấm xe tải vượt tải','info','hgv'],
+  'VN:P.106c':['☣️','Cấm xe chở hàng nguy hiểm','info','hgv'],
+  'VN:P.107':['🚌','Cấm ô tô khách & xe tải','info','hgv'],
+  'VN:P.107a':['🚌','Cấm ô tô khách','info','bus'],
+  'VN:P.108':['🚜','Cấm xe kéo rơ-moóc','info','hgv'],
+  'VN:P.109':['🚜','Cấm máy kéo','info','hgv'],
+  'VN:P.110a':['🚲','Cấm xe đạp','info','bike'],
+  'VN:P.112':['🚶','Cấm người đi bộ','info','ped'],
+  'VN:P.115':['⚖️','Hạn chế trọng tải xe','info','size'],
+  'VN:P.116':['⚖️','Hạn chế tải trọng trục','info','size'],
+  'VN:P.117':['↕️','Hạn chế chiều cao','warn','size'],
+  'VN:P.118':['↔️','Hạn chế chiều ngang','warn','size'],
+  'VN:P.119':['📏','Hạn chế chiều dài xe','info','size'],
+  'VN:P.120':['📏','Hạn chế chiều dài kéo moóc','info','size'],
+  'VN:P.121':['↔️','Cự ly tối thiểu giữa 2 xe','info','dist'],
+  'VN:P.122':['🛑','Dừng lại (STOP)','ban','stop'],
   'VN:P.123a':['↩️','Cấm rẽ trái','warn','turn'],
   'VN:P.123b':['↪️','Cấm rẽ phải','warn','turn'],
   'VN:P.124a':['↺','Cấm quay đầu xe','warn','turn'],
-  'VN:P.124b':['↺','Cấm quay đầu xe','warn','turn'],
+  'VN:P.124b':['↺','Cấm ô tô quay đầu','warn','turn'],
+  'VN:P.124c':['↩️','Cấm rẽ trái & quay đầu','warn','turn'],
+  'VN:P.124d':['↪️','Cấm rẽ phải & quay đầu','warn','turn'],
+  'VN:P.124e':['↺','Cấm ô tô rẽ trái & quay đầu','warn','turn'],
+  'VN:P.124f':['↺','Cấm ô tô rẽ phải & quay đầu','warn','turn'],
+  'VN:P.125':['⚠️','Cấm vượt','warn','overtake'],
+  'VN:P.126':['🚛','Cấm xe tải vượt','info','hgv'],
   'VN:P.128':['🔇','Cấm bóp còi','info','horn'],
+  'VN:P.129':['🛂','Trạm kiểm tra','info','check'],
+  'VN:P.130':['⛔','Cấm dừng và đỗ xe','ban','stop_park'],
+  'VN:P.131a':['🚫','Cấm đỗ xe','warn','no_park'],
+  'VN:P.131':['🚫','Cấm đỗ xe','warn','no_park'],
+  'VN:P.131b':['🚫','Cấm đỗ xe ngày lẻ','warn','no_park_odd'],
+  'VN:P.131c':['🚫','Cấm đỗ xe ngày chẵn','warn','no_park_even'],
+  'VN:P.132':['🔻','Nhường xe ngược chiều','warn','yield'],
+  'VN:P.133':['✅','Hết cấm vượt','info','end'],
+  'VN:P.134':['✅','Hết hạn chế tốc độ','info','end'],
+  'VN:P.135':['✅','Hết tất cả lệnh cấm','info','end'],
+  'VN:P.136':['⛔','Cấm đi thẳng','warn','turn'],
+  'VN:P.137':['⛔','Cấm rẽ trái & rẽ phải','warn','turn'],
+  'VN:P.138':['⛔','Cấm đi thẳng & rẽ trái','warn','turn'],
+  'VN:P.139':['⛔','Cấm đi thẳng & rẽ phải','warn','turn'],
+  'VN:P.140':['🚜','Cấm xe công nông','info','hgv'],
+  // Biển nguy hiểm (QCVN 41:2019)
+  'VN:W.201a':['↪️','Chỗ ngoặt nguy hiểm trái','warn','hazard'],
+  'VN:W.201b':['↩️','Chỗ ngoặt nguy hiểm phải','warn','hazard'],
+  'VN:W.202a':['〰️','Nhiều chỗ ngoặt liên tiếp','warn','hazard'],
+  'VN:W.202b':['〰️','Nhiều chỗ ngoặt liên tiếp','warn','hazard'],
+  'VN:W.203a':['↔️','Đường bị thu hẹp 2 bên','warn','hazard'],
+  'VN:W.203b':['↔️','Đường bị thu hẹp trái','warn','hazard'],
+  'VN:W.203c':['↔️','Đường bị thu hẹp phải','warn','hazard'],
+  'VN:W.204':['↕️','Đường hai chiều','info','two_way'],
+  'VN:W.205a':['✚','Đường giao nhau','info','junction'],
+  'VN:W.205b':['┣','Đường giao nhau','info','junction'],
+  'VN:W.205c':['┫','Đường giao nhau','info','junction'],
+  'VN:W.205d':['┳','Đường giao nhau chữ T','info','junction'],
+  'VN:W.205e':['Ⓨ','Đường giao nhau chữ Y','info','junction'],
+  'VN:W.206':['🔄','Giao nhau vòng xuyến','info','roundabout'],
+  'VN:W.207a':['⚠️','Giao nhau đường không ưu tiên','info','junction'],
+  'VN:W.208':['🔻','Giao nhau đường ưu tiên','warn','yield'],
+  'VN:W.209':['🚦','Giao nhau có đèn tín hiệu','warn','signal'],
+  'VN:W.210':['🚆','Đường sắt có rào chắn','warn','rail'],
+  'VN:W.211a':['🚆','Đường sắt không rào chắn','ban','rail'],
+  'VN:W.212':['🌉','Cầu hẹp','warn','hazard'],
+  'VN:W.213':['🌉','Cầu tạm','warn','hazard'],
+  'VN:W.214':['🌉','Cầu quay / cầu cất','warn','hazard'],
+  'VN:W.215':['⚠️','Kè, vực sâu phía trước','warn','hazard'],
+  'VN:W.216':['🌊','Đường ngầm / tràn nước','warn','hazard'],
+  'VN:W.217':['⛴️','Bến phà','info','hazard'],
+  'VN:W.218':['🚇','Cửa chui','warn','size'],
+  'VN:W.219':['↘️','Dốc xuống nguy hiểm','warn','hazard'],
+  'VN:W.220':['↗️','Dốc lên nguy hiểm','warn','hazard'],
+  'VN:W.221a':['〰️','Đường lồi lõm','warn','hazard'],
+  'VN:W.221b':['〰️','Đường có gồ giảm tốc','warn','hazard'],
+  'VN:W.222a':['⚠️','Đường trơn trượt','warn','hazard'],
+  'VN:W.222b':['⚠️','Lề đường nguy hiểm','warn','hazard'],
+  'VN:W.223':['🪨','Vách núi nguy hiểm','warn','hazard'],
+  'VN:W.224':['🚸','Người đi bộ cắt ngang','warn','ped'],
+  'VN:W.225':['🚸','Trẻ em / gần trường học','warn','school'],
+  'VN:W.226':['🚲','Người đi xe đạp cắt ngang','info','bike'],
+  'VN:W.227':['🚧','Công trường đang thi công','warn','work'],
+  'VN:W.228':['🪨','Đá lở nguy hiểm','warn','hazard'],
+  'VN:W.230':['🐄','Gia súc qua đường','info','hazard'],
+  'VN:W.231':['🦌','Thú rừng qua đường','info','hazard'],
+  'VN:W.232':['💨','Gió ngang mạnh','info','hazard'],
+  'VN:W.233':['⚠️','Nguy hiểm khác','warn','hazard'],
+  'VN:W.235':['↕️','Đường đôi phía trước','info','info'],
+  'VN:W.236':['↕️','Hết đường đôi','info','info'],
+  'VN:W.238':['🛣️','Đường cao tốc phía trước','info','info'],
+  'VN:W.239':['⚡','Đường cáp điện phía trên','warn','size'],
+  'VN:W.240':['🚇','Đường hầm phía trước','info','tunnel'],
+  'VN:W.245a':['🐢','Đi chậm','warn','hazard'],
+  'VN:W.246a':['⚠️','Chướng ngại vật phía trước','warn','hazard'],
+  // Biển hiệu lệnh & chỉ dẫn (QCVN 41:2019)
+  'VN:R.301a':['↑','Hướng phải đi thẳng','info','mand'],
+  'VN:R.301b':['→','Hướng phải rẽ phải','info','mand'],
+  'VN:R.301c':['←','Hướng phải rẽ trái','info','mand'],
+  'VN:R.301d':['→','Hướng phải rẽ phải','info','mand'],
+  'VN:R.301e':['←','Hướng phải rẽ trái','info','mand'],
+  'VN:R.301f':['↗️','Đi thẳng hoặc rẽ phải','info','mand'],
+  'VN:R.301g':['↖️','Đi thẳng hoặc rẽ trái','info','mand'],
+  'VN:R.301h':['↔️','Rẽ trái hoặc rẽ phải','info','mand'],
+  'VN:R.302a':['↘️','Vòng chướng ngại bên phải','info','mand'],
+  'VN:R.302b':['↙️','Vòng chướng ngại bên trái','info','mand'],
+  'VN:R.303':['🔄','Chạy theo vòng xuyến','info','roundabout'],
+  'VN:R.304':['🚲','Đường cho xe thô sơ','info','info'],
+  'VN:R.305':['🚶','Đường cho người đi bộ','info','info'],
+  'VN:R.306':['⏩','Tốc độ tối thiểu','info','minspeed'],
+  'VN:R.307':['✅','Hết tốc độ tối thiểu','info','end'],
+  'VN:R.309':['📯','Ấn còi báo hiệu','info','horn'],
+  'VN:R.403a':['🚗','Đường dành cho ô tô','info','info'],
+  'VN:R.403b':['🛵','Đường dành cho ô tô & xe máy','info','info'],
+  'VN:R.411':['⬆️','Hướng đi trên từng làn','info','info'],
+  'VN:R.412':['🛣️','Làn đường theo phương tiện','info','info'],
+  'VN:R.420':['🏙️','Bắt đầu khu đông dân cư','warn','city'],
+  'VN:R.421':['🌳','Hết khu đông dân cư','info','city'],
+  'VN:I.401':['💎','Bắt đầu đường ưu tiên','info','info'],
+  'VN:I.402':['▫️','Hết đường ưu tiên','info','info'],
+  'VN:I.405':['🚧','Đường cụt','info','info'],
+  'VN:I.407a':['↑','Đường một chiều','info','oneway'],
+  'VN:I.407b':['→','Đường một chiều (rẽ phải)','info','oneway'],
+  'VN:I.407c':['←','Đường một chiều (rẽ trái)','info','oneway'],
+  'VN:I.408':['🅿️','Nơi đỗ xe','info','info'],
+  'VN:I.409':['↩️','Chỗ quay xe','info','info'],
+  'VN:I.410':['🔄','Khu vực quay xe','info','info'],
+  'VN:I.423a':['🚸','Vị trí người đi bộ qua đường','info','ped'],
+  'VN:I.423b':['🚸','Vị trí người đi bộ qua đường','info','ped'],
+  'VN:I.426':['🏥','Trạm y tế / bệnh viện','info','info'],
+  'VN:I.433':['⛽','Trạm xăng dầu','info','info'],
+  'VN:I.434':['🚌','Bến xe buýt','info','info'],
+  'VN:I.436':['👮','Trạm cảnh sát giao thông','warn','police'],
+  // Tag chuẩn quốc tế trên OSM
   'no_stopping':['⛔','Cấm dừng và đỗ xe','ban','stop_park'],
   'no_parking':['🚫','Cấm đỗ xe','warn','no_park'],
   'no_standing':['🚫','Cấm dừng/đỗ chờ','warn','stop_park'],
   'no_entry':['⛔','Cấm đi ngược chiều','ban','no_entry'],
   'no_motorcar':['🚫','Cấm xe ô tô','ban','no_car'],
   'no_motorcycle':['🚫','Cấm xe máy','ban','no_moto'],
+  'no_hgv':['🚛','Cấm xe tải','info','hgv'],
+  'no_bus':['🚌','Cấm xe buýt / khách','info','bus'],
+  'no_bicycle':['🚲','Cấm xe đạp','info','bike'],
+  'no_pedestrians':['🚶','Cấm người đi bộ','info','ped'],
+  'no_overtaking':['⚠️','Cấm vượt','warn','overtake'],
+  'end_of_no_overtaking':['✅','Hết cấm vượt','info','end'],
   'no_left_turn':['↩️','Cấm rẽ trái','warn','turn'],
   'no_right_turn':['↪️','Cấm rẽ phải','warn','turn'],
-  'no_u_turn':['↺','Cấm quay đầu xe','warn','turn']
+  'no_u_turn':['↺','Cấm quay đầu xe','warn','turn'],
+  'no_uturn':['↺','Cấm quay đầu xe','warn','turn'],
+  'no_straight_on':['⛔','Cấm đi thẳng','warn','turn'],
+  'oneway':['↑','Đường một chiều','info','oneway'],
+  'one_way':['↑','Đường một chiều','info','oneway'],
+  'two_way':['↕️','Đường hai chiều','info','two_way'],
+  'dead_end':['🚧','Đường cụt','info','info'],
+  'stop':['🛑','Biển dừng (STOP)','ban','stop'],
+  'yield':['🔻','Nhường đường','warn','yield'],
+  'give_way':['🔻','Nhường đường','warn','yield'],
+  'priority':['💎','Đường ưu tiên','info','info'],
+  'roundabout':['🔄','Vòng xuyến','info','roundabout'],
+  'city_limit':['🏙️','Khu đông dân cư','warn','city'],
+  'school_zone':['🚸','Khu vực trường học','warn','school'],
+  'pedestrian':['🚸','Người đi bộ qua đường','warn','ped'],
+  'bump':['〰️','Gờ giảm tốc','warn','hazard'],
+  'hump':['〰️','Gồ giảm tốc','warn','hazard'],
+  'sharp_turn':['↪️','Chỗ ngoặt nguy hiểm','warn','hazard'],
+  'double_bend':['〰️','Nhiều chỗ ngoặt liên tiếp','warn','hazard'],
+  'slippery':['⚠️','Đường trơn trượt','warn','hazard'],
+  'narrow':['↔️','Đường thu hẹp','warn','hazard'],
+  'steep_down':['↘️','Dốc xuống nguy hiểm','warn','hazard'],
+  'steep_up':['↗️','Dốc lên nguy hiểm','warn','hazard'],
+  'road_works':['🚧','Công trường đang thi công','warn','work'],
+  'construction':['🚧','Công trường đang thi công','warn','work'],
+  'level_crossing':['🚆','Giao cắt đường sắt','warn','rail'],
+  'railway_crossing':['🚆','Giao cắt đường sắt','warn','rail'],
+  'tunnel':['🚇','Đường hầm','info','tunnel'],
+  'toll':['💳','Trạm thu phí','info','toll'],
+  'camera':['📷','Camera giao thông','warn','camera'],
+  'speed_camera':['📷','Camera tốc độ','warn','camera'],
+  'parking':['🅿️','Nơi đỗ xe','info','info'],
+  'u_turn':['↩️','Chỗ quay xe','info','info'],
+  'turn_left':['←','Bắt buộc rẽ trái','info','mand'],
+  'turn_right':['→','Bắt buộc rẽ phải','info','mand'],
+  'straight_only':['↑','Bắt buộc đi thẳng','info','mand'],
+  'height_limit':['↕️','Hạn chế chiều cao','warn','size'],
+  'weight_limit':['⚖️','Hạn chế tải trọng','info','size'],
+  'width_limit':['↔️','Hạn chế chiều ngang','warn','size'],
+  'hazard':['⚠️','Cảnh báo nguy hiểm','warn','hazard']
 };
 
 function getVnNow(){
@@ -377,11 +557,29 @@ function parseTrafficSignTag(raw,condRaw){
   const tokens=String(raw).split(/[;,]/).map(s=>s.trim()).filter(Boolean);
   const out=[];
   for(const tk of tokens){
-    const base=tk.replace(/\[.*\]$/,'');
-    const num=(tk.match(/\[(\d+)\]/)||[])[1];
-    let info=VN_SIGN_MAP[base]||VN_SIGN_MAP[tk];
-    if(!info&&/^(VN:)?P\.127$/i.test(base)){
+    if(tk==='yes'||tk==='none')continue;
+    const base=tk.replace(/\[.*\]$/,'').trim();
+    const num=(tk.match(/\[(\d+(?:\.\d+)?)\]/)||[])[1];
+    let info=VN_SIGN_MAP[base]||VN_SIGN_MAP[base.toLowerCase()]||VN_SIGN_MAP[tk];
+    if(!info&&/^(VN:)?P\.127a?$/i.test(base)){
       info=['🚗',num?`Giới hạn ${num} km/h`:'Giới hạn tốc độ','info','maxspeed'];
+    }else if(!info&&/^maxspeed$/i.test(base)){
+      info=['🚗',num?`Giới hạn ${num} km/h`:'Giới hạn tốc độ','info','maxspeed'];
+    }else if(!info&&/^minspeed$/i.test(base)){
+      info=['⏩',num?`Tốc độ tối thiểu ${num} km/h`:'Tốc độ tối thiểu','info','minspeed'];
+    }else if(!info&&/^end_of_speed_limit$/i.test(base)){
+      info=['✅',num?`Hết giới hạn ${num} km/h`:'Hết giới hạn tốc độ','info','end'];
+    }else if(!info&&/^VN:P\./i.test(base)){
+      info=['🚫',`Biển cấm ${base.replace(/^VN:/i,'')}`,'warn','sign_other'];
+    }else if(!info&&/^VN:W\./i.test(base)){
+      info=['⚠️',`Biển nguy hiểm ${base.replace(/^VN:/i,'')}`,'warn','hazard'];
+    }else if(!info&&/^VN:R\./i.test(base)){
+      info=['🔵',`Biển hiệu lệnh ${base.replace(/^VN:/i,'')}`,'info','mand'];
+    }else if(!info&&/^VN:I\./i.test(base)){
+      info=['ℹ️',`Biển chỉ dẫn ${base.replace(/^VN:/i,'')}`,'info','info'];
+    }else if(!info&&/^[a-z0-9_:-]+$/i.test(base)){
+      const nice=base.replace(/^VN:/i,'').replace(/_/g,' ');
+      info=['⚠️',`Biển báo: ${nice}`,'info','sign_other'];
     }
     if(info){
       const[icon,title,sev,kind]=info;
@@ -401,16 +599,36 @@ function parseTrafficSignTag(raw,condRaw){
   return out;
 }
 
+function getWayBearing(way,p){
+  const g=way?.geometry;
+  if(!g||g.length<2||!p)return null;
+  let bestD=1e9,br=null;
+  for(let i=0;i<g.length-1;i++){
+    const a=[g[i].lon,g[i].lat],b=[g[i+1].lon,g[i+1].lat];
+    const k=Math.cos(p[1]*Math.PI/180);
+    const x=(b[0]-a[0])*k,y=b[1]-a[1];
+    const t=Math.max(0,Math.min(1,((p[0]-a[0])*k*x+(p[1]-a[1])*y)/(x*x+y*y||1)));
+    const d=meters(p,[a[0]+(b[0]-a[0])*t,a[1]+y*t]);
+    if(d<bestD){bestD=d;br=bearing(a,b);}
+  }
+  return br;
+}
+
+function angleDiff(a,b){return Math.abs(((a-b+540)%360)-180);}
+
 function sideVi(side){return side==='left'?'trái':side==='right'?'phải':'hai bên';}
 
-function extractRoadRules(way,mode){
+function extractRoadRules(way,mode,p=null){
   if(!way||!way.tags)return[];
   const t=way.tags,rules=[],now=getVnNow(),roadName=t.name||'Đoạn đường hiện tại';
   const push=(id,icon,title,sev,active,detail,kind)=>rules.push({id,icon,title,sev,active,detail,kind,roadName});
 
+  let pedCondUsed=false;
   if(t.highway==='pedestrian'){
-    const cond=evalOsmCondition(t['motor_vehicle:conditional']||t['access:conditional']);
+    const condRaw=t['motor_vehicle:conditional']||t['access:conditional'];
+    const cond=evalOsmCondition(condRaw);
     if(cond){
+      pedCondUsed=true;
       const hit=cond.some(c=>c.val!=='yes'&&c.active);
       push('ped','🚶',hit?'Phố đi bộ — Đang cấm xe':'Phố đi bộ (có khung giờ)',hit?'ban':'warn',hit,cond.map(c=>c.label).join(' · '),'entry');
     }else{
@@ -430,6 +648,7 @@ function extractRoadRules(way,mode){
       break;
     }
     const condRaw=t[`${k}:conditional`];
+    if(pedCondUsed&&(k==='motor_vehicle'||k==='access'))continue;
     const conds=evalOsmCondition(condRaw);
     if(conds){
       const bans=conds.filter(c=>c.val==='no'||c.val==='private'||c.val==='destination');
@@ -441,11 +660,33 @@ function extractRoadRules(way,mode){
     }
   }
 
-  if(t.oneway==='yes'&&t['oneway:conditional']){
+  // Đường một chiều (cả yes/1/true lẫn -1) + cảnh báo đi ngược chiều
+  const ow=String(t.oneway||'').toLowerCase();
+  const isOneWay=ow==='yes'||ow==='1'||ow==='true'||ow==='-1';
+  if(isOneWay&&t['oneway:conditional']){
     const oc=evalOsmCondition(t['oneway:conditional']);
-    if(oc)push('ow','↕️','Đường một chiều theo giờ','info',oc.some(c=>c.active),oc.map(c=>c.label).join(' · '),'entry');
-  }else if(t.oneway==='yes'){
-    push('ow','↑','Đường một chiều','info',true,'Lưu ý không đi ngược chiều','entry');
+    if(oc)push('ow','↕️','Đường một chiều theo giờ','info',oc.some(c=>c.active),oc.map(c=>c.label).join(' · '),'oneway');
+  }else if(isOneWay){
+    const wayBr=p&&gpsOK&&lastSpeed>8?getWayBearing(way,p):null;
+    const allowedBr=wayBr===null?null:(ow==='-1'?(wayBr+180)%360:wayBr);
+    const wrongWay=allowedBr!==null&&angleDiff(targetHeading,allowedBr)>135;
+    if(wrongWay){
+      push('ow_wrong','⛔','Có thể đang ĐI NGƯỢC CHIỀU!','ban',true,'Kiểm tra lại hướng đường một chiều ngay','entry');
+    }else{
+      push('ow','↑','Đường một chiều','info',true,ow==='-1'?'Lưu ý đi đúng chiều quy định (OSM oneway=-1)':'Lưu ý không đi ngược chiều','oneway');
+    }
+  }
+
+  if(t.junction==='roundabout')push('j_rb','🔄','Đang đi vào vòng xuyến','info',true,'Nhường xe đã vào trong vòng xuyến','roundabout');
+  if(t.overtaking==='no')push('ot_no','⚠️','Đoạn đường cấm vượt','warn',true,'Không vượt xe trên đoạn này','overtake');
+  if(t.toll==='yes')push('toll','💳','Đường có thu phí','info',true,'Chuẩn bị VETC / ePass hoặc tiền mặt','toll');
+  if(t.tunnel==='yes')push('tun','🚇','Đang đi trong hầm','info',true,'Bật đèn chiếu gần & giữ khoảng cách','tunnel');
+  if(/^(unpaved|gravel|dirt|mud|sand)$/.test(t.surface||''))push('surf','〰️','Đường xấu / chưa trải nhựa','info',true,`Mặt đường: ${t.surface}`,'hazard');
+  if(t.hazard)push('haz','⚠️',`Cảnh báo: ${t.hazard.replace(/_/g,' ')}`,'warn',true,'Giảm tốc độ quan sát','hazard');
+
+  if(t['maxspeed:conditional']){
+    const ms=evalOsmCondition(t['maxspeed:conditional']);
+    if(ms)push('msc','🚗','Giới hạn tốc độ theo giờ','info',ms.some(c=>c.active),ms.map(c=>`${c.val} km/h (${c.label})`).join(' · '),'maxspeed');
   }
 
   for(const side of['both','left','right']){
@@ -485,22 +726,32 @@ function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':
 
 function updateAlerts(p=targetPos){
   const mode=$('mode').value;
-  const road=roadWays.find(w=>ROAD_HIGHWAY.test(w.tags?.highway||'')&&(w.tags?.['parking:both']||w.tags?.['parking:left']||w.tags?.['parking:right']||w.tags?.['motor_vehicle:conditional']||w.tags?.['motorcar:conditional']||w.tags?.['motorcycle:conditional']||w.tags?.['access:conditional']||w.tags?.maxspeed))
+  const road=roadWays.find(w=>ROAD_HIGHWAY.test(w.tags?.highway||'')&&(w.tags?.oneway||w.tags?.['parking:both']||w.tags?.['parking:left']||w.tags?.['parking:right']||w.tags?.['motor_vehicle:conditional']||w.tags?.['motorcar:conditional']||w.tags?.['motorcycle:conditional']||w.tags?.['access:conditional']||w.tags?.maxspeed))
     ||roadWays.find(w=>ROAD_HIGHWAY.test(w.tags?.highway||''))
     ||null;
-  const list=extractRoadRules(road,mode);
+  const list=extractRoadRules(road,mode,p);
 
-  signs.filter(s=>s.kind==='sign').forEach(s=>{
-    const d=meters(p,s.c);
-    if(d>220)return;
+  const seenSignKey=new Set();
+  signs.filter(s=>s.kind==='sign'||s.kind==='hw').map(s=>({...s,d:meters(p,s.c)})).filter(s=>s.d<=260).sort((a,b)=>a.d-b.d).forEach(s=>{
+    if(s.kind==='hw'){
+      const[icon,title,sev]=SIGN_LABELS[s.type]||['⚠️','Biển báo','info'];
+      const dk=`hw_${s.type}`;
+      if(seenSignKey.has(dk)&&s.d>50)return;
+      seenSignKey.add(dk);
+      list.push({id:`hw_${s.id}_${s.type}`,icon,title:`${title} (${fmt(s.d)})`,sev,active:true,detail:s.detail||'Biển/tín hiệu phía trước',kind:s.type,roadName:road?.tags?.name||'Trên tuyến đường'});
+      return;
+    }
     s.parsed.forEach((ps,idx)=>{
       if(ps.kind==='maxspeed')return;
       if(mode==='car'&&ps.kind==='no_moto')return;
-      if(mode==='moto'&&(ps.kind==='no_car'||ps.kind==='hgv'))return;
+      if(mode==='moto'&&(ps.kind==='no_car'||ps.kind==='hgv'||ps.kind==='bus'))return;
+      const dk=`sn_${ps.code}`;
+      if(seenSignKey.has(dk))return;
+      seenSignKey.add(dk);
       list.push({
         id:`sn_${s.id}_${idx}`,
         icon:ps.icon,
-        title:`${ps.title} (${fmt(d)})`,
+        title:`${ps.title} (${fmt(s.d)})`,
         sev:ps.active?ps.sev:'info',
         active:ps.active,
         detail:ps.schedule||`Mã biển: ${ps.code}`,
@@ -510,33 +761,38 @@ function updateAlerts(p=targetPos){
     });
   });
 
-  // Ưu tiên cảnh báo đang cấm & cấm dừng/đỗ/cấm vào đường lên đầu
-  const score=r=>(r.active?10:0)+(r.sev==='ban'?6:r.sev==='warn'?3:1)+(r.kind==='entry'?2:r.kind==='park'||r.kind==='stop_park'||r.kind==='no_park'?1:0);
+  // Ưu tiên cảnh báo nguy hiểm, cấm vào đường, cấm dừng/đỗ, một chiều lên đầu
+  const score=r=>(r.active?10:0)+(r.sev==='ban'?8:r.sev==='warn'?4:1)+(r.kind==='entry'?4:r.kind==='park'||r.kind==='stop_park'||r.kind==='no_park'||r.kind==='no_park_odd'||r.kind==='no_park_even'?2:r.kind==='oneway'?1:0);
   list.sort((a,b)=>score(b)-score(a));
   currentRules=list;
 
   const box=$('alerts');
   const important=list.filter(r=>r.sev==='ban'||r.sev==='warn');
   const shown=(important.length?important:list).slice(0,2);
-  box.innerHTML=shown.map(r=>`
+  const more=list.length-shown.length;
+  box.innerHTML=shown.map((r,i)=>`
     <button type="button" class="al-chip sev-${r.sev}" data-al-open="1">
       <i>${r.icon}</i>
-      <span>${escapeHtml(r.title)}${r.detail?`<small>${escapeHtml(r.detail)}</small>`:''}</span>
+      <span>${escapeHtml(r.title)}${r.detail?`<small>${escapeHtml(r.detail)}${i===shown.length-1&&more>0?` · +${more} biển khác`:''}</small>`:(i===shown.length-1&&more>0?`<small>+${more} biển/quy định khác</small>`:'')}</span>
     </button>
   `).join('');
 
   if($('al-panel').classList.contains('open'))renderAlertPanel();
 
-  // Cảnh báo giọng nói khi sắp/đang vào đường cấm hoặc dừng xe ở vùng cấm đỗ
+  // Cảnh báo giọng nói ưu tiên: đi ngược chiều / đường cấm / dừng xe nơi cấm đỗ / đường một chiều (1 lần mỗi tuyến)
   const critical=list.find(r=>r.active&&r.sev==='ban'&&r.kind==='entry');
   const parkBan=list.find(r=>r.active&&(r.sev==='ban'||r.sev==='warn')&&(r.kind==='park'||r.kind==='stop_park'||r.kind==='no_park'||r.kind==='no_park_odd'||r.kind==='no_park_even'));
-  if(Date.now()-lastRuleSpeak>18000){
+  const onewayInfo=list.find(r=>r.active&&r.kind==='oneway');
+  if(Date.now()-lastRuleSpeak>15000){
     if(critical&&!announced.has(`rule_${critical.id}`)){
       announced.add(`rule_${critical.id}`);lastRuleSpeak=Date.now();
       speak(`Cảnh báo: ${critical.title}. ${critical.detail||''}`,true);
     }else if(parkBan&&lastSpeed<6&&gpsOK&&!announced.has(`rule_${parkBan.id}`)){
       announced.add(`rule_${parkBan.id}`);lastRuleSpeak=Date.now();
       speak(`Lưu ý: khu vực này ${parkBan.title}`,false);
+    }else if(onewayInfo&&!announced.has(`ow_${onewayInfo.roadName}`)){
+      announced.add(`ow_${onewayInfo.roadName}`);lastRuleSpeak=Date.now();
+      speak(`Bạn đang đi vào ${onewayInfo.roadName}, đường một chiều`,false);
     }
   }
 }
@@ -544,7 +800,7 @@ function updateAlerts(p=targetPos){
 function renderAlertPanel(){
   const list=$('al-list');
   if(!currentRules.length){
-    list.innerHTML='<div class="al-row"><b>Chưa ghi nhận biển cấm trên OSM</b><div class="al-meta">Khu vực quanh bạn hiện chưa có dữ liệu cấm dừng/đỗ hoặc khung giờ cấm trên OpenStreetMap.</div></div>';
+    list.innerHTML='<div class="al-row"><b>Chưa ghi nhận biển cấm trên OSM</b><div class="al-meta">Khu vực quanh bạn hiện chưa có dữ liệu biển báo, cấm dừng/đỗ hoặc khung giờ cấm trên OpenStreetMap.</div></div>';
     return;
   }
   list.innerHTML=currentRules.map(r=>`
@@ -566,13 +822,13 @@ const closeAlertPanel=()=>{$('al-panel').classList.remove('open');$('al-backdrop
 $('al-close').onclick=closeAlertPanel;
 $('al-backdrop').onclick=closeAlertPanel;
 
-// Dò biển báo, đèn tín hiệu, cấm dừng/đỗ & khung giờ cấm (OSM Overpass)
+// Dò toàn bộ biển báo, đèn tín hiệu, gờ giảm tốc, đường sắt, cấm dừng/đỗ & khung giờ cấm (OSM Overpass)
 async function loadSigns(p,force=false){
   if(busySigns)return;
   if(!force&&(Date.now()-lastSignTime<15000||(lastSignAt&&meters(p,lastSignAt)<45)))return;
   busySigns=true;lastSignTime=Date.now();
   const at=p[1]+','+p[0];
-  const q=`[out:json][timeout:12];way(around:28,${at})[highway];out tags;node(around:300,${at})[highway~"^(traffic_signals|stop|speed_camera|crossing|give_way|turning_loop)$"];out;node(around:300,${at})[traffic_sign];out;`;
+  const q=`[out:json][timeout:12];way(around:28,${at})[highway];out tags geom;node(around:300,${at})[highway~"^(traffic_signals|stop|speed_camera|crossing|give_way|turning_loop|mini_roundabout|ford)$"];out;node(around:300,${at})[traffic_sign];out;node(around:250,${at})[traffic_calming];out;node(around:300,${at})[railway~"^(level_crossing|crossing)$"];out;node(around:300,${at})[barrier="toll_booth"];out;node(around:300,${at})[enforcement];out;`;
   try{
     const d=await(await fetch('https://overpass-api.de/api/interpreter?data='+encodeURIComponent(q))).json();
     roadWays=d.elements.filter(e=>e.type==='way'&&ROAD_HIGHWAY.test(e.tags?.highway||''));
@@ -580,12 +836,21 @@ async function loadSigns(p,force=false){
     const osmLimit=wayWithSpeed?parseInt(wayWithSpeed.tags.maxspeed,10):0;
     limit=osmLimit||DEFAULT_LIMIT[$('mode').value];
     signs=[];
+    const dedup=new Set();
+    const addHw=(e,type,detail='')=>{
+      const k=`${e.id}_${type}`;if(dedup.has(k))return;dedup.add(k);
+      signs.push({id:e.id,c:[e.lon,e.lat],kind:'hw',type,detail});
+    };
     d.elements.filter(e=>e.type==='node').forEach(e=>{
-      if(e.tags?.highway&&SIGN_LABELS[e.tags.highway]){
-        signs.push({id:e.id,c:[e.lon,e.lat],kind:'hw',type:e.tags.highway});
-      }
-      if(e.tags?.traffic_sign){
-        const parsed=parseTrafficSignTag(e.tags.traffic_sign,e.tags['traffic_sign:conditional']);
+      const tg=e.tags||{};
+      if(tg.highway&&SIGN_LABELS[tg.highway])addHw(e,tg.highway);
+      if(tg.traffic_calming)addHw(e,SIGN_LABELS[tg.traffic_calming]?tg.traffic_calming:'bump',`Loại: ${tg.traffic_calming.replace(/_/g,' ')}`);
+      if(tg.railway==='level_crossing')addHw(e,'level_crossing','Chú ý tàu hỏa');
+      else if(tg.railway==='crossing')addHw(e,'rail_crossing','Chú ý quan sát');
+      if(tg.barrier==='toll_booth')addHw(e,'toll_booth','Chuẩn bị thu phí');
+      if(tg.enforcement)addHw(e,'enforcement',`Giám sát: ${tg.enforcement}`);
+      if(tg.traffic_sign){
+        const parsed=parseTrafficSignTag(tg.traffic_sign,tg['traffic_sign:conditional']);
         if(parsed.length)signs.push({id:e.id,c:[e.lon,e.lat],kind:'sign',parsed});
       }
     });
@@ -596,17 +861,31 @@ async function loadSigns(p,force=false){
 
 function showSign(p){
   const mode=$('mode').value;
-  const near=signs.filter(n=>n.kind==='hw').map(n=>({...n,d:meters(p,n.c)}))
-    .filter(n=>n.d<260&&Math.cos((bearing(p,n.c)-targetHeading)*Math.PI/180)>0.55)
-    .sort((a,b)=>a.d-b.d)[0];
+  const ahead=[];
+  signs.forEach(n=>{
+    const d=meters(p,n.c);
+    if(d>=260||Math.cos((bearing(p,n.c)-targetHeading)*Math.PI/180)<=0.45)return;
+    if(n.kind==='hw'){
+      const[icon,name,sev]=SIGN_LABELS[n.type]||['⚠️','Biển báo','info'];
+      ahead.push({key:`${n.id}_${n.type}`,d,icon,name,sev});
+    }else if(n.kind==='sign'){
+      n.parsed.forEach((ps,idx)=>{
+        if(mode==='car'&&ps.kind==='no_moto')return;
+        if(mode==='moto'&&(ps.kind==='no_car'||ps.kind==='hgv'||ps.kind==='bus'))return;
+        ahead.push({key:`${n.id}_s${idx}`,d,icon:ps.icon,name:ps.title,sev:ps.active?ps.sev:'info'});
+      });
+    }
+  });
+  ahead.sort((a,b)=>a.d-b.d);
+  const near=ahead[0];
   if(near){
-    const[icon,name]=SIGN_LABELS[near.type]||['⚠️','Biển báo'];
-    $('sign').innerHTML=`<b>${icon}</b><span>${name}<br>${fmt(near.d)}</span>`;
+    $('sign').innerHTML=`<b>${near.icon}</b><span>${escapeHtml(near.name)}<br>${fmt(near.d)}</span>`;
     const bucket=near.d<70?'near':'far';
-    const key=`${near.id}_${bucket}`;
+    const key=`${near.key}_${bucket}`;
+    const urgent=near.sev==='ban'||near.sev==='warn';
     if(!announced.has(key)&&near.d<200){
       announced.add(key);
-      speak(`Phía trước ${fmt(near.d).replace(' m',' mét')} có ${name}`,near.type==='traffic_signals'||near.type==='speed_camera');
+      speak(`Phía trước ${fmt(near.d).replace(' m',' mét')} có ${near.name}`,urgent);
     }
   }else if(limit){
     $('sign').innerHTML=`<b class="lim">${limit}</b><span>${mode==='car'?'Ô tô':'Xe máy'}</span>`;
