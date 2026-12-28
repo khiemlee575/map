@@ -350,6 +350,7 @@ const NIGHT_PALETTE=[
   ['place_country_minor','text-color','#dbe8ff'],
   ['place_country_major','text-color','#eef5ff']
 ];
+let styleAppliedFor=null;
 function enhanceNightStyle(){
   if(effectiveTheme!=='dark')return;
   for(const[id,prop,val]of NIGHT_PALETTE){
@@ -357,7 +358,7 @@ function enhanceNightStyle(){
   }
 }
 
-map.on('style.load',()=>{
+function onStyleReady(){
   applyViLabels();
   enhanceNightStyle();
   if(route.length>=2){
@@ -365,6 +366,15 @@ map.on('style.load',()=>{
     const rem=proj.off<=65?[proj.pt,...route.slice(proj.idx+1)]:route;
     drawRoute(rem);
   }
+  styleAppliedFor=currentMapStyle;
+}
+
+map.on('style.load',onStyleReady);
+map.on('styledata',()=>{
+  if(styleAppliedFor!==currentMapStyle&&map.isStyleLoaded?.()&&map.getLayer('background'))onStyleReady();
+});
+map.on('idle',()=>{
+  if(styleAppliedFor!==currentMapStyle)onStyleReady();
 });
 map.addControl(new maplibregl.NavigationControl({showCompass:true}));
 
@@ -572,7 +582,11 @@ function syncTheme(notify=false){
   const wantStyle=MAP_STYLES[effectiveTheme];
   if(wantStyle!==currentMapStyle){
     currentMapStyle=wantStyle;
-    map.setStyle(wantStyle);
+    styleAppliedFor=null;
+    // diff: false để MapLibre v4 chắc chắn phát style.load và áp lại bảng màu đêm ngay lập tức
+    map.setStyle(wantStyle,{diff:false});
+  }else if(styleAppliedFor!==currentMapStyle&&map.isStyleLoaded?.()){
+    onStyleReady();
   }
   if(notify){
     if(themeMode==='auto')showToast(`Tự động: ${next==='dark'?'Đêm':'Ngày'} · Mọc ${sun.riseStr} · Lặn ${sun.setStr}`);
