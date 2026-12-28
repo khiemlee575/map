@@ -11,24 +11,24 @@
 <style>
 :root{
   --font:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
-  --ink:#eef4ff;
-  --muted:#a6b5c8;
-  --panel:rgba(13,20,31,.88);
-  --panel-strong:rgba(11,18,29,.92);
-  --panel-soft:rgba(18,27,40,.97);
-  --chip-bg:rgba(8,14,23,.86);
-  --input-bg:rgba(255,255,255,.065);
-  --border:rgba(255,255,255,.11);
+  --ink:#f0f6ff;
+  --muted:#b7c8e0;
+  --panel:rgba(20,32,54,.84);
+  --panel-strong:rgba(17,28,48,.88);
+  --panel-soft:rgba(22,35,58,.96);
+  --chip-bg:rgba(19,31,52,.85);
+  --input-bg:rgba(120,170,255,.11);
+  --border:rgba(130,185,255,.24);
   --blue:#58a6ff;
   --cyan:#61d7d1;
-  --green:#58d68d;
+  --green:#5ef09b;
   --red:#ff5f78;
-  --eta-num:#74df9e;
-  --bg:#09101a;
-  --vignette:rgba(7,12,20,.24);
-  --shadow:rgba(0,0,0,.32);
-  --opt-bg:#151e2b;
-  --search-stroke:#9fb1c8;
+  --eta-num:#5ef09b;
+  --bg:#1c2840;
+  --vignette:rgba(12,22,42,.12);
+  --shadow:rgba(6,14,32,.36);
+  --opt-bg:#1b2944;
+  --search-stroke:#9fb9dc;
   --hl-opacity:.92;
 }
 html[data-theme="light"]{
@@ -50,7 +50,8 @@ html[data-theme="light"]{
 }
 *{box-sizing:border-box}
 html,body,#map{margin:0;height:100%;overflow:hidden;font-family:var(--font);background:var(--bg);-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale;text-rendering:optimizeLegibility}
-#map{filter:saturate(.88) contrast(1.03)}
+#map{filter:saturate(1.06) contrast(1.04)}
+html[data-theme="light"] #map{filter:saturate(.9) contrast(1.03)}
 #map::after{content:"";position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,var(--vignette),transparent 18%,transparent 72%,var(--vignette))}
 .p{position:absolute;z-index:5;color:var(--ink);background:var(--panel);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);border:1px solid var(--border);border-radius:22px;box-shadow:0 16px 44px var(--shadow)}
 #topbar{position:absolute;z-index:6;top:calc(18px + env(safe-area-inset-top));left:18px;display:flex;align-items:center;gap:8px}
@@ -285,8 +286,80 @@ function applyViLabels(){
     }
   });
 }
+// Tùy biến bảng màu chế độ đêm rực rỡ, dễ nhìn (giống Google Maps / Waze Night)
+const NIGHT_PALETTE=[
+  ['background','background-color','#1c2840'],
+  ['landuse_residential','fill-color','#22314d'],
+  ['landcover_wood','fill-color','#1b4e43'],
+  ['landuse_park','fill-color','#1f6152'],
+  ['water','fill-color','#124b94'],
+  ['waterway','line-color','#1f6ed1'],
+  ['building','fill-color','#2e4063'],
+  ['building','fill-outline-color','#465e8c'],
+  ['aeroway-area','fill-color','#2a3a58'],
+  ['aeroway-runway','line-color','#5a739c'],
+  ['aeroway-taxiway','line-color','#4d648b'],
+  ['road_pier','line-color','#3b5177'],
+  ['road_area_pier','fill-color','#2b3d5c'],
+  ['highway_path','line-color','#48638c'],
+  ['highway_minor','line-color','#4e6a96'],
+  ['highway_major_casing','line-color','#16243d'],
+  ['highway_major_inner','line-color','#7eb0eb'],
+  ['highway_major_subtle','line-color','#6490c7'],
+  ['highway_motorway_casing','line-color','#4a280a'],
+  ['highway_motorway_inner','line-color','#f5ad38'],
+  ['highway_motorway_subtle','line-color','#de9428'],
+  ['railway','line-color','#6d7fae'],
+  ['railway_dashline','line-color','#c1d0f0'],
+  ['railway_minor','line-color','#5c6e99'],
+  ['railway_transit','line-color','#6d7fae'],
+  ['boundary_state','line-color','#7c92cc'],
+  ['boundary_country_z0-4','line-color','#9bb0e8'],
+  ['boundary_country_z5-','line-color','#9bb0e8'],
+  ['water_name','text-color','#82d1ff'],
+  ['water_name','text-halo-color','#0c2447'],
+  ['water_name','text-halo-width',1.5],
+  ['highway_name_other','text-color','#eef5ff'],
+  ['highway_name_other','text-halo-color','#121d33'],
+  ['highway_name_other','text-halo-width',1.7],
+  ['highway_name_motorway','text-color','#ffe49e'],
+  ['highway_name_motorway','text-halo-color','#361e05'],
+  ['highway_name_motorway','text-halo-width',1.8],
+  ['place_other','text-color','#d8e6ff'],
+  ['place_other','text-halo-color','#132036'],
+  ['place_other','text-halo-width',1.4],
+  ['place_suburb','text-color','#dceaff'],
+  ['place_suburb','text-halo-color','#121e33'],
+  ['place_suburb','text-halo-width',1.6],
+  ['place_village','text-color','#e6f0ff'],
+  ['place_village','text-halo-color','#121e33'],
+  ['place_village','text-halo-width',1.6],
+  ['place_town','text-color','#eef5ff'],
+  ['place_town','text-halo-color','#121e33'],
+  ['place_town','text-halo-width',1.7],
+  ['place_city','text-color','#ffffff'],
+  ['place_city','text-halo-color','#0f1b30'],
+  ['place_city','text-halo-width',1.9],
+  ['place_city_large','text-color','#ffffff'],
+  ['place_city_large','text-halo-color','#0f1b30'],
+  ['place_city_large','text-halo-width',2.0],
+  ['place_state','text-color','#c8dcff'],
+  ['place_state','text-halo-color','#121e33'],
+  ['place_state','text-halo-width',1.6],
+  ['place_country_other','text-color','#dbe8ff'],
+  ['place_country_minor','text-color','#dbe8ff'],
+  ['place_country_major','text-color','#eef5ff']
+];
+function enhanceNightStyle(){
+  if(effectiveTheme!=='dark')return;
+  for(const[id,prop,val]of NIGHT_PALETTE){
+    if(map.getLayer(id))try{map.setPaintProperty(id,prop,val);}catch(_){}
+  }
+}
+
 map.on('style.load',()=>{
   applyViLabels();
+  enhanceNightStyle();
   if(route.length>=2){
     const proj=project(pos);
     const rem=proj.off<=65?[proj.pt,...route.slice(proj.idx+1)]:route;
@@ -1204,10 +1277,17 @@ function drawRoute(coords=route){
   const data=coords.length>=2
     ?{type:'Feature',geometry:{type:'LineString',coordinates:coords}}
     :{type:'FeatureCollection',features:[]};
-  if(map.getSource('r'))map.getSource('r').setData(data);
-  else{
+  const isDark=effectiveTheme==='dark';
+  const mainCol=isDark?'#2ca8ff':'#1769ff';
+  const caseCol=isDark?'#093275':'#0e47b8';
+  if(map.getSource('r')){
+    map.getSource('r').setData(data);
+    if(map.getLayer('r'))map.setPaintProperty('r','line-color',mainCol);
+    if(map.getLayer('r-case'))map.setPaintProperty('r-case','line-color',caseCol);
+  }else{
     map.addSource('r',{type:'geojson',data});
-    map.addLayer({id:'r',type:'line',source:'r',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':'#1769ff','line-width':12,'line-opacity':0.92}});
+    map.addLayer({id:'r-case',type:'line',source:'r',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':caseCol,'line-width':16,'line-opacity':isDark?0.85:0.4}});
+    map.addLayer({id:'r',type:'line',source:'r',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':mainCol,'line-width':11,'line-opacity':0.96}});
   }
 }
 
